@@ -20,5 +20,6 @@ matplotlib          # error-category chart (T12)
 # Fine-tuning (Colab GPU)
 torch
 peft
+datasets
 sentencepiece
 protobuf

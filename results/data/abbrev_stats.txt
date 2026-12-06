@@ -1,0 +1,13 @@
+Test pairs: 320
+With at least one abbreviation (kept): 182
+Abbreviations per input: 1.95
+
+Counts:
+  q: 186
+  jaja: 63
+  x: 39
+  pa: 34
+  bn: 11
+  xq: 8
+  tmb: 7
+  nd: 6
