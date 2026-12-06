@@ -2,11 +2,11 @@
 T11: BLEU, ROUGE-L, BERTScore, output length and a Spain-forms check for each system.
 
 Usage:
-    python src/evaluate.py                 # all metrics
-    python src/evaluate.py --no-bertscore  # skip BERTScore if PyTorch won't install / is too slow
+    python -m src.evaluation.evaluate                 # all metrics
+    python -m src.evaluation.evaluate --no-bertscore  # skip BERTScore if PyTorch won't install / is too slow
 
-Reads:  results/copy_input.csv, results/baseline_zeroshot.csv, results/baseline_fewshot.csv
-Writes: results/metrics.csv, results/spain_forms_hits.csv (check each hit by eye)
+Reads:  results/baseline/copy_input.csv, results/baseline/baseline_zeroshot.csv, results/baseline/baseline_fewshot.csv
+Writes: results/metrics/metrics.csv, results/metrics/spain_forms_hits.csv (check each hit by eye)
 
 ROUGE-L note: we compute it ourselves (longest common subsequence F1, same formula as the
 rouge-score package) on lowercased whitespace tokens with punctuation stripped. The rouge-score
@@ -21,7 +21,8 @@ from pathlib import Path
 import pandas as pd
 import sacrebleu
 
-RESULTS = Path("results")
+BASELINE = Path("results/baseline")
+METRICS = Path("results/metrics")
 SYSTEMS = {"copy-input": "copy_input.csv", "zero-shot": "baseline_zeroshot.csv", "few-shot": "baseline_fewshot.csv"}
 SPAIN_FORMS = re.compile(r"\b(vosotros|vosotras|habéis|tenéis|sois|estáis)\b", re.IGNORECASE)
 PUNCT = re.compile(r"[^\w\s]", re.UNICODE)
@@ -68,7 +69,7 @@ def main():
 
     rows, hits = [], []
     for name, fname in SYSTEMS.items():
-        path = RESULTS / fname
+        path = BASELINE / fname
         if not path.exists():
             print(f"skipping {name}: {path} not found")
             continue
@@ -93,10 +94,11 @@ def main():
                 hits.append({"system": name, "id": i, "match": SPAIN_FORMS.search(h).group(0), "output": h})
 
     metrics = pd.DataFrame(rows)
-    metrics.to_csv(RESULTS / "metrics.csv", index=False)
-    pd.DataFrame(hits, columns=["system", "id", "match", "output"]).to_csv(RESULTS / "spain_forms_hits.csv", index=False)
+    METRICS.mkdir(parents=True, exist_ok=True)
+    metrics.to_csv(METRICS / "metrics.csv", index=False)
+    pd.DataFrame(hits, columns=["system", "id", "match", "output"]).to_csv(METRICS / "spain_forms_hits.csv", index=False)
     print(metrics.to_string(index=False))
-    print(f"\nWrote {RESULTS / 'metrics.csv'}; {len(hits)} Spain-form hits to check by eye in spain_forms_hits.csv")
+    print(f"\nWrote {METRICS / 'metrics.csv'}; {len(hits)} Spain-form hits to check by eye in spain_forms_hits.csv")
 
 
 if __name__ == "__main__":

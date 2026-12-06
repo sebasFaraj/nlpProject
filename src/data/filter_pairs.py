@@ -2,14 +2,14 @@
 T7: drop bad pairs automatically, log why, and pull 100 pairs for the manual check.
 
 Usage:
-    python src/filter_pairs.py
+    python -m src.data.filter_pairs
 
 Reads:  data/synthetic/pairs.csv
 Writes: data/synthetic/pairs_filtered.csv
-        results/filter_stats.txt
-        results/manual_review_sample.csv   <- open in Google Sheets, split ~33 rows each,
-                                              fill in "decision" (keep/reject) and "reason"
-                                              (meaning changed / not casual / unnatural / other)
+        results/data/filter_stats.txt
+        results/data/manual_review_sample.csv   <- open in Google Sheets, split ~33 rows each,
+                                                   fill in "decision" (keep/reject) and "reason"
+                                                   (meaning changed / not casual / unnatural / other)
 """
 
 import re
@@ -20,8 +20,8 @@ import pandas as pd
 
 IN_PATH = Path("data/synthetic/pairs.csv")
 OUT_PATH = Path("data/synthetic/pairs_filtered.csv")
-STATS = Path("results/filter_stats.txt")
-REVIEW = Path("results/manual_review_sample.csv")
+STATS = Path("results/data/filter_stats.txt")
+REVIEW = Path("results/data/manual_review_sample.csv")
 
 COMMENTARY = re.compile(r"aquí tienes|aqui tienes|versión casual|version casual|reescrit|"
                         r"here is|here's|^\s*[\"“«].*[\"”»]\s*$", re.IGNORECASE)
@@ -61,6 +61,7 @@ def main():
     lines += [f"Pairs after filtering: {len(out)} ({len(out) / before:.1%} kept)",
               "", "Per work after filtering:"]
     lines += [f"  {w}: {n}" for w, n in out["work"].value_counts().items()]
+    STATS.parent.mkdir(parents=True, exist_ok=True)
     STATS.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
 

@@ -2,7 +2,7 @@
 T4: clean ONE book and add a sample of its good sentences to the dataset.
 
 Usage (from the repo root, once per book):
-    python src/extract_sentences.py data/raw/borges_ficciones.txt \
+    python -m src.data.extract_sentences data/raw/borges_ficciones.txt \
         --author "Jorge Luis Borges" --country Argentina --work "Ficciones"
 
 Optional:
@@ -11,7 +11,7 @@ Optional:
 Writes:
     data/clean/literary_sentences.csv   all books' sampled sentences (this book's rows are added or replaced)
     data/clean/filter_counts.json       how many sentences each filter removed, per book
-    results/data_stats.txt              summary stats for the whole dataset (rebuilt every run)
+    results/data/data_stats.txt         summary stats for the whole dataset (rebuilt every run)
 
 Running the same book twice replaces its rows instead of duplicating them,
 so it is safe to tweak a filter and rerun.
@@ -29,7 +29,7 @@ import spacy
 
 CSV_PATH = Path("data/clean/literary_sentences.csv")
 FILTER_PATH = Path("data/clean/filter_counts.json")
-STATS_PATH = Path("results/data_stats.txt")
+STATS_PATH = Path("results/data/data_stats.txt")
 
 MIN_WORDS, MAX_WORDS = 8, 40
 SEED = 42

@@ -2,10 +2,10 @@
 T8: shuffle with seed 42 and split 80/10/10 into train/val/test.
 
 Usage:
-    python src/make_splits.py
+    python -m src.data.make_splits
 
 Reads:  data/synthetic/pairs_filtered.csv
-Writes: data/splits/{train,val,test}.csv, results/split_stats.txt
+Writes: data/splits/{train,val,test}.csv, results/data/split_stats.txt
 """
 
 from pathlib import Path
@@ -14,7 +14,7 @@ import pandas as pd
 
 IN_PATH = Path("data/synthetic/pairs_filtered.csv")
 OUT_DIR = Path("data/splits")
-STATS = Path("results/split_stats.txt")
+STATS = Path("results/data/split_stats.txt")
 
 
 def main():
@@ -37,6 +37,7 @@ def main():
                      f" | with added errors {s['has_errors'].mean():.0%}")
         lines += [f"    {a}: {k}" for a, k in s["author"].value_counts().items()]
     lines += ["", "Limitation: sentences from the same book appear in every split."]
+    STATS.parent.mkdir(parents=True, exist_ok=True)
     STATS.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
 

@@ -1,16 +1,16 @@
 """
 T5 pilot: run the generation prompt on 20 random sentences so the team can review them.
 
-Usage:  python src/pilot.py
+Usage:  python -m src.data.pilot
 Writes: data/synthetic/intermediate/pilot_pairs.csv  (fill in "good" = yes/no and a "problem" note)
 """
 from pathlib import Path
 
 import pandas as pd
 
-from common import OPENAI_MODEL, call_openai
+from src.common import OPENAI_MODEL, call_openai
 
-prompt = Path("src/prompts/generation_prompt.txt").read_text(encoding="utf-8").strip()
+prompt = Path("src/data/prompts/generation_prompt.txt").read_text(encoding="utf-8").strip()
 df = pd.read_csv("data/clean/literary_sentences.csv").sample(n=20, random_state=7)
 
 rows = []

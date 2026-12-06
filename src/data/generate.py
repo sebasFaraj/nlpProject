@@ -2,13 +2,13 @@
 T6: turn every literary sentence into a casual one with GPT-5-mini, then add errors.
 
 Usage (from the repo root):
-    python src/generate.py --limit 50     # trial run: check cost on the OpenAI usage page
-    python src/generate.py                # full run (safe to stop and rerun; it resumes)
+    python -m src.data.generate --limit 50   # trial run: check cost on the OpenAI usage page
+    python -m src.data.generate              # full run (safe to stop and rerun; it resumes)
 
-Reads:  data/clean/literary_sentences.csv, src/prompts/generation_prompt.txt
+Reads:  data/clean/literary_sentences.csv, src/data/prompts/generation_prompt.txt
 Writes: data/synthetic/intermediate/pairs_raw.csv   (checkpointed every 100 sentences)
         data/synthetic/pairs.csv       (after add_errors.py runs)
-        results/generation_log.txt
+        results/data/generation_log.txt
 """
 
 import argparse
@@ -17,13 +17,13 @@ from pathlib import Path
 
 import pandas as pd
 
-import add_errors
-from common import OPENAI_MODEL, call_openai, run_parallel
+from src.common import OPENAI_MODEL, call_openai, run_parallel
+from src.data import add_errors
 
 SENTENCES = Path("data/clean/literary_sentences.csv")
-PROMPT = Path("src/prompts/generation_prompt.txt")
+PROMPT = Path("src/data/prompts/generation_prompt.txt")
 RAW_OUT = Path("data/synthetic/intermediate/pairs_raw.csv")
-LOG = Path("results/generation_log.txt")
+LOG = Path("results/data/generation_log.txt")
 
 
 def main():
@@ -43,7 +43,7 @@ def main():
     done = run_parallel(rows, lambda r: {"casual_clean": call_openai(prompt, r["literary"])},
                         RAW_OUT, workers=args.workers)
 
-    LOG.parent.mkdir(exist_ok=True)
+    LOG.parent.mkdir(parents=True, exist_ok=True)
     LOG.write_text(
         f"model: {OPENAI_MODEL} (reasoning effort: minimal)\n"
         f"date: {datetime.now().isoformat(timespec='minutes')}\n"

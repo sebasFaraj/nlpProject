@@ -8,7 +8,7 @@ With 50% probability per sentence, apply 1-2 of these at random (seed 42):
   - drop the final period
 
 Usage (normally called automatically by generate.py):
-    python src/add_errors.py                # data/synthetic/intermediate/pairs_raw.csv -> data/synthetic/pairs.csv
+    python -m src.data.add_errors           # data/synthetic/intermediate/pairs_raw.csv -> data/synthetic/pairs.csv
 """
 
 import random

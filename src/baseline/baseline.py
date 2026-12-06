@@ -2,12 +2,12 @@
 T10: run the Gemini baseline (zero-shot and few-shot) on the test set, plus copy-input.
 
 Usage:
-    python src/baseline.py --limit 10     # quick check on 10 test sentences (writes *_trial.csv)
-    python src/baseline.py                # full test set (safe to stop and rerun; it resumes)
+    python -m src.baseline.baseline --limit 10   # quick check on 10 test sentences (writes *_trial.csv)
+    python -m src.baseline.baseline              # full test set (safe to stop and rerun; it resumes)
 
 Reads:  data/splits/train.csv (for few-shot examples), data/splits/test.csv
-Writes: results/baseline_zeroshot.csv, results/baseline_fewshot.csv, results/copy_input.csv,
-        results/baseline_log.txt
+Writes: results/baseline/baseline_zeroshot.csv, results/baseline/baseline_fewshot.csv,
+        results/baseline/copy_input.csv, results/baseline/baseline_log.txt
 """
 
 import argparse
@@ -16,11 +16,11 @@ from pathlib import Path
 
 import pandas as pd
 
-from common import GEMINI_MODEL, call_gemini, run_parallel
+from src.common import GEMINI_MODEL, call_gemini, run_parallel
 
 TRAIN = Path("data/splits/train.csv")
 TEST = Path("data/splits/test.csv")
-RESULTS = Path("results")
+RESULTS = Path("results/baseline")
 TEMPERATURE = 0.0
 N_SHOTS = 5
 
@@ -48,6 +48,7 @@ def main():
     rows = [dict(id=r.id, casual_input=r.casual_input, literary_reference=r.literary) for r in test.itertuples()]
 
     # Copy-input: the "do nothing" reference point.
+    RESULTS.mkdir(parents=True, exist_ok=True)
     cp = pd.DataFrame(rows)
     cp["output"] = cp["casual_input"]
     cp.to_csv(RESULTS / f"copy_input{suffix}.csv", index=False)
@@ -68,7 +69,7 @@ def main():
         f"few-shot example ids (from train, seed 42): {fs_ids}\n\n"
         f"ZERO-SHOT PROMPT (system instruction; the casual sentence is the user message):\n{INSTRUCTIONS}\n\n"
         f"FEW-SHOT PROMPT:\n{fs_prompt}\n", encoding="utf-8")
-    print("\nDone. Next: python src/evaluate.py")
+    print("\nDone. Next: python -m src.evaluation.evaluate")
 
 
 if __name__ == "__main__":

@@ -1,16 +1,16 @@
 """
 T12: error analysis on 30 few-shot outputs.
 
-Step 1  python src/error_analysis.py sample
-        -> results/error_analysis.csv with 30 random few-shot outputs and an empty "category" column.
+Step 1  python -m src.evaluation.error_analysis sample
+        -> results/error_analysis/error_analysis.csv with 30 random few-shot outputs and an empty "category" column.
         Open it (Google Sheets is fine), and give each row ONE category:
             good | register_collapse | regional_flattening | meaning_drift | over_embellishment | missed_error
         Mark your 3 strongest and 3 weakest examples with "strong" / "weak" in the "pick" column.
         Save it back as CSV in the same place.
 
-Step 2  python src/error_analysis.py count
-        -> results/error_categories.csv, results/error_categories.png (bar chart for slide 9),
-           results/examples_for_slides.txt (the 6 picked examples, input/output/reference together)
+Step 2  python -m src.evaluation.error_analysis count
+        -> results/error_analysis/error_categories.csv, results/error_analysis/error_categories.png
+           (bar chart for slide 9), results/error_analysis/examples_for_slides.txt (the 6 picked examples, input/output/reference together)
 """
 
 import sys
@@ -18,17 +18,19 @@ from pathlib import Path
 
 import pandas as pd
 
-RESULTS = Path("results")
+BASELINE = Path("results/baseline")
+RESULTS = Path("results/error_analysis")
 SHEET = RESULTS / "error_analysis.csv"
 CATEGORIES = ["good", "register_collapse", "regional_flattening", "meaning_drift", "over_embellishment", "missed_error"]
 LABELS = ["Good", "Register\ncollapse", "Regional\nflattening", "Meaning\ndrift", "Over-\nembellishment", "Missed\nerror"]
 
 
 def sample():
-    df = pd.read_csv(RESULTS / "baseline_fewshot.csv").sample(n=30, random_state=42)
+    df = pd.read_csv(BASELINE / "baseline_fewshot.csv").sample(n=30, random_state=42)
     df["category"] = ""
     df["pick"] = ""
     df["note"] = ""
+    RESULTS.mkdir(parents=True, exist_ok=True)
     df.to_csv(SHEET, index=False)
     print(f"Wrote {SHEET}. Categories: {', '.join(CATEGORIES)}")
 

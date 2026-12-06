@@ -7,7 +7,7 @@ Confirms that:
   3. the Gemini API answers (used for the baseline),
   4. spaCy's Spanish model is installed (used for sentence splitting).
 
-Run from the repo root:  python src/test_api.py
+Run from the repo root:  python -m src.data.test_api
 """
 
 import os

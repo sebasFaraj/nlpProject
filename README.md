@@ -22,7 +22,7 @@ kept **3,186 pairs**, split 80/10/10 into train/val/test. We scored a Gemini bas
 | Horacio Quiroga | Uruguay | Cuentos de amor de locura y de muerte | 1917 |
 
 We sampled 600 sentences per work (8–40 words; dialogue, fragments and lines with digits
-removed). See `data/sources.csv` and `results/data_stats.txt`.
+removed). See `data/sources.csv` and `results/data/data_stats.txt`.
 
 | Stage | Pairs |
 |---|---|
@@ -32,13 +32,13 @@ removed). See `data/sources.csv` and `results/data_stats.txt`.
 | **Kept** | **3,186** (75.9%) |
 | Train / val / test | 2,548 / 318 / 320 |
 
-Sentences from the same book appear in every split. See `results/filter_stats.txt` and
-`results/split_stats.txt`.
+Sentences from the same book appear in every split. See `results/data/filter_stats.txt` and
+`results/data/split_stats.txt`.
 
 ## Results
 
 Test set (320 pairs). The baseline was Gemini at temperature 0, with 5 few-shot examples drawn
-from train. The exact model and prompts are in `results/baseline_log.txt`.
+from train. The exact model and prompts are in `results/baseline/baseline_log.txt`.
 
 | System | BLEU | ROUGE-L | BERTScore-F1 | Avg. words (ref. 20.4) |
 |---|---|---|---|---|
@@ -50,7 +50,7 @@ None of the systems produced Spain-only forms (*vosotros*, *habéis*, …). Copy
 already scores close to few-shot, because there is only one reference per sentence and many
 valid literary rewrites. This is why human evaluation matters for this task.
 
-Error analysis of 30 few-shot outputs (`results/error_categories.png`): good 15,
+Error analysis of 30 few-shot outputs (`results/error_analysis/error_categories.png`): good 15,
 over-embellishment 7, register collapse 4, regional flattening 2, meaning drift 2, missed
 error 0.
 
@@ -64,8 +64,20 @@ data/
     intermediate/   pairs_raw.csv (casual rewrites before errors), pilot_pairs.csv (prompt pilot)
   splits/           train.csv, val.csv, test.csv
   sources.csv       the works used
-src/                pipeline scripts (below); prompts/generation_prompt.txt
-results/            stats, baseline outputs, metrics, error analysis
+src/
+  common.py         shared API helpers (OpenAI, Gemini, parallel runner)
+  data/             pdf_to_text, extract_sentences, pilot, generate, add_errors, filter_pairs,
+                    make_splits, test_api; prompts/generation_prompt.txt
+  baseline/         baseline.py (Gemini zero-shot / few-shot, copy-input)
+  models/           ft_common.py, finetune.py, predict.py (mT5 / Qwen3 fine-tuning)
+  evaluation/       evaluate.py, error_analysis.py
+results/
+  data/             data_stats.txt, filter_stats.txt, split_stats.txt, generation_log.txt
+  baseline/         copy_input.csv, baseline_zeroshot.csv, baseline_fewshot.csv, baseline_log.txt
+  metrics/          metrics.csv, spain_forms_hits.csv
+  error_analysis/   error_analysis.csv, error_categories.csv/.png, examples_for_slides.txt
+  finetune/         finetune_log.csv, predict_log.csv
+  outputs/          <system>__<set>.csv (from predict.py)
 ```
 
 ## Setup
@@ -84,40 +96,40 @@ GEMINI_API_KEY=...
 # optional overrides: OPENAI_MODEL (default gpt-5-mini), GEMINI_MODEL (default gemini-3.8-flash)
 ```
 
-Check it with `python src/test_api.py`.
+Check it with `python -m src.data.test_api`.
 
 ## Reproducing the pipeline
 
-Run every command from the repo root. The generation and baseline steps call paid APIs. Both
+Run every command from the repo root (scripts run as modules). The generation and baseline steps call paid APIs. Both
 resume where they left off if interrupted.
 
 ```
 # 1. PDFs in data/pdfs/ -> data/raw/*.txt (remove front matter by hand afterwards)
-python src/pdf_to_text.py
+python -m src.data.pdf_to_text
 
 # 2. Extract and sample sentences, once per book
-python src/extract_sentences.py data/raw/borges_ficciones.txt \
+python -m src.data.extract_sentences data/raw/borges_ficciones.txt \
     --author "Jorge Luis Borges" --country Argentina --work "Ficciones"
 
 # 3. Pilot the generation prompt on 20 sentences (optional)
-python src/pilot.py
+python -m src.data.pilot
 
 # 4. Casual rewrites with GPT-5-mini, then add errors (add_errors.py runs automatically)
-python src/generate.py
+python -m src.data.generate
 
 # 5. Filter, 6. split
-python src/filter_pairs.py
-python src/make_splits.py
+python -m src.data.filter_pairs
+python -m src.data.make_splits
 
 # 7. Baseline: zero-shot, few-shot and copy-input on the test set
-python src/baseline.py
+python -m src.baseline.baseline
 
 # 8. Metrics (add --no-bertscore to skip BERTScore)
-python src/evaluate.py
+python -m src.evaluation.evaluate
 
 # 9. Error analysis: sample 30 outputs, label them by hand, then count
-python src/error_analysis.py sample
-python src/error_analysis.py count
+python -m src.evaluation.error_analysis sample
+python -m src.evaluation.error_analysis count
 ```
 
 ## Limitations

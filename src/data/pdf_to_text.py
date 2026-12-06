@@ -2,7 +2,7 @@
 T3: convert each book PDF to a plain-text file.
 
 Usage (from the repo root):
-    python src/pdf_to_text.py
+    python -m src.data.pdf_to_text
 
 Reads:   data/pdfs/<author>_<work>.pdf
 Writes:  data/raw/<author>_<work>.txt
