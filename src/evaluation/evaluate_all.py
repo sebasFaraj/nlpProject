@@ -3,14 +3,16 @@ Score every system on every input set.
 
 Sets with a reference (test, test_abbrev): BLEU, chrF, ROUGE-L, BERTScore, output length,
 Spain-only forms, and how often abbreviations are left in the output. On the test set, scores are
-also split by inputs with and without added errors. Our own sentences have no reference, so they
-only get length, Spain-only forms and leftover abbreviations.
+also split by inputs with and without added errors. On the abbreviation slice, we check each added
+abbreviation separately and group them into ones the abbr-trained models saw in training and ones
+they didn't. Our own sentences have no reference, so they only get length, Spain-only forms and
+leftover abbreviations.
 
 Usage:
     python -m src.evaluation.evaluate_all
     python -m src.evaluation.evaluate_all --no-bertscore
 
-Writes: results/metrics/metrics_all.csv, metrics_by_errors.csv, per_sentence.csv
+Writes: results/metrics/metrics_all.csv, metrics_by_errors.csv, metrics_by_abbrev.csv, per_sentence.csv
 """
 
 import argparse
@@ -20,7 +22,7 @@ from pathlib import Path
 import pandas as pd
 import sacrebleu
 
-from src.data.make_abbrev import ABBREVIATIONS
+from src.data.make_abbrev import ABBREVIATIONS, SEEN
 from src.evaluation.evaluate import SPAIN_FORMS, rouge_l
 
 SETS = {
@@ -28,7 +30,7 @@ SETS = {
     "test_abbrev": Path("data/splits/test_abbrev.csv"),
     "own": Path("data/own/own_sentences.csv"),
 }
-SYSTEMS = ["copy", "gemini_zeroshot", "gemini_fewshot", "qwen_zeroshot", "mt5_ft", "qwen_ft"]
+SYSTEMS = ["copy", "gemini_zeroshot", "gemini_fewshot", "qwen_zeroshot", "mt5_ft", "qwen_ft", "mt5_ft_abbr", "qwen_ft_abbr"]
 OUTPUTS = Path("results/outputs")
 BASELINE = Path("results/baseline")
 METRICS = Path("results/metrics")
@@ -49,6 +51,23 @@ def load_outputs(system, name, inputs):
     if not path.exists():
         return None
     return pd.read_csv(path)[["id", "output"]]
+
+
+def kept(abbr, text):
+    pattern = r"(?:ja){2,}j?" if abbr == "jaja" else re.escape(abbr)
+    return bool(re.search(r"\b" + pattern + r"\b", text, re.IGNORECASE))
+
+
+def abbrev_rows(system, df):
+    """For each abbreviation type: how many outputs still contain it, out of the inputs that had it."""
+    rows = []
+    for abbr in sorted(ABBREVIATIONS):
+        has = df[df["abbreviations"].str.split().apply(lambda a: abbr in a)]
+        if len(has):
+            n_kept = sum(kept(abbr, str(o)) for o in has["output"].fillna(""))
+            rows.append({"system": system, "abbreviation": abbr, "seen_in_training": abbr in SEEN,
+                         "inputs": len(has), "kept_in_output": n_kept, "kept_share": round(n_kept / len(has), 3)})
+    return rows
 
 
 def score(df, with_ref, bertscore):
@@ -77,7 +96,7 @@ def main():
     ap.add_argument("--no-bertscore", action="store_true")
     args = ap.parse_args()
 
-    rows, split_rows, per_sentence = [], [], []
+    rows, split_rows, abbrev, per_sentence = [], [], [], []
     for name, path in SETS.items():
         if not path.exists():
             print(f"skipping set {name}: {path} not found")
@@ -113,16 +132,25 @@ def main():
                 for has_errors, part in df.groupby("has_errors"):
                     split_rows.append({"system": system, "inputs": "with errors" if has_errors else "without errors",
                                        **score(part, True, None)})
+            if name == "test_abbrev":
+                abbrev += abbrev_rows(system, df)
 
     METRICS.mkdir(parents=True, exist_ok=True)
     metrics = pd.DataFrame(rows)
     metrics.to_csv(METRICS / "metrics_all.csv", index=False)
     pd.DataFrame(split_rows).to_csv(METRICS / "metrics_by_errors.csv", index=False)
+    abbrev = pd.DataFrame(abbrev)
+    abbrev.to_csv(METRICS / "metrics_by_abbrev.csv", index=False)
     pd.DataFrame(per_sentence).to_csv(METRICS / "per_sentence.csv", index=False)
     for name, part in metrics.groupby("set", sort=False):
         print(f"\n== {name} ==")
         print(part.drop(columns="set").dropna(axis=1, how="all").to_string(index=False))
-    print(f"\nWrote {METRICS}/metrics_all.csv, metrics_by_errors.csv, per_sentence.csv")
+    if len(abbrev):
+        summary = abbrev.groupby(["system", "seen_in_training"])[["inputs", "kept_in_output"]].sum()
+        summary["kept_share"] = (summary["kept_in_output"] / summary["inputs"]).round(3)
+        print("\n== abbreviations left in the output (test_abbrev) ==")
+        print(summary.to_string())
+    print(f"\nWrote {METRICS}/metrics_all.csv, metrics_by_errors.csv, metrics_by_abbrev.csv, per_sentence.csv")
 
 
 if __name__ == "__main__":

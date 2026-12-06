@@ -7,6 +7,7 @@ Usage:
     python -m src.models.finetune --model mt5 --lr 3e-4 --smoke
     python -m src.models.finetune --model mt5 --lr 3e-4 --ckpt-root /content/drive/MyDrive/nlp_ckpt
     python -m src.models.finetune --model qwen --lr 5e-4 --ckpt-root /content/drive/MyDrive/nlp_ckpt
+    python -m src.models.finetune --model qwen --lr 5e-4 --train-file data/splits/train_abbrev.csv --tag abbr
 
 Writes: <ckpt-root>/<model>_lr<lr>/ (best epoch) and results/finetune/finetune_log.csv
 """
@@ -26,7 +27,6 @@ from src.evaluation.evaluate import rouge_l
 from src.models.ft_common import (MAX_SOURCE_TOKENS, MODELS, MT5_PREFIX, QWEN_END, generate, load_base_model,
                                   load_tokenizer, qwen_prompt)
 
-TRAIN = Path("data/splits/train.csv")
 VAL = Path("data/splits/val.csv")
 LOG = Path("results/finetune/finetune_log.csv")
 EPOCHS = {"mt5": 8, "qwen": 3}
@@ -102,6 +102,8 @@ def main():
     ap.add_argument("--batch-size", type=int)
     ap.add_argument("--ckpt-root", default="checkpoints")
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--train-file", default="data/splits/train.csv")
+    ap.add_argument("--tag", help="added to the run name, e.g. abbr")
     ap.add_argument("--smoke", action="store_true", help="64 train / 16 val pairs, 1 epoch, saves nothing")
     args = ap.parse_args()
 
@@ -111,10 +113,10 @@ def main():
     set_seed(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    train, val = pd.read_csv(TRAIN), pd.read_csv(VAL)
+    train, val = pd.read_csv(args.train_file), pd.read_csv(VAL)
     if args.smoke:
         train, val = train.head(64), val.head(16)
-    run = f"{kind}_lr{args.lr:g}"
+    run = f"{kind}_lr{args.lr:g}" + (f"_{args.tag}" if args.tag else "")
     out_dir = Path(args.ckpt_root) / run
     print(f"{run}: {len(train)} train, {len(val)} val, batch {bs}, {epochs} epochs, {device}")
 
@@ -135,8 +137,8 @@ def main():
         per_device_train_batch_size=bs, per_device_eval_batch_size=bs,
         fp16=(kind == "qwen" and device.type == "cuda"),  # mT5 overflows in fp16, so it trains in fp32
         eval_strategy="epoch", save_strategy="no", logging_steps=50, report_to="none", seed=args.seed)
-    info = {"run": run, "model": MODELS[kind], "lr": args.lr, "batch_size": bs, "max_epochs": epochs,
-            "seed": args.seed, "lora": LORA if kind == "qwen" else None}
+    info = {"run": run, "model": MODELS[kind], "train_file": args.train_file, "lr": args.lr, "batch_size": bs,
+            "max_epochs": epochs, "seed": args.seed, "lora": LORA if kind == "qwen" else None}
     trainer = Trainer(model=model, args=targs, train_dataset=train_tok, eval_dataset=val_tok,
                       data_collator=DataCollatorForSeq2Seq(tok, model=model, label_pad_token_id=-100),
                       callbacks=[ValBleu(kind, tok, val, out_dir, info, args.smoke)])

@@ -5,8 +5,9 @@ Usage:
     python -m src.models.predict --system mt5_ft --ckpt-root /content/drive/MyDrive/nlp_ckpt
     python -m src.models.predict --system qwen_ft --sets test test_abbrev --ckpt-root /content/drive/MyDrive/nlp_ckpt
     python -m src.models.predict --system qwen_zeroshot
+    python -m src.models.predict --system qwen_ft_abbr --ckpt-root /content/drive/MyDrive/nlp_ckpt
 
-Systems: mt5_ft, qwen_ft, qwen_zeroshot
+Systems: mt5_ft, qwen_ft, qwen_zeroshot, and mt5_ft_abbr / qwen_ft_abbr (trained with abbreviations)
 Sets:    test, test_abbrev, own (default: all that exist)
 
 Writes: results/outputs/<system>__<set>.csv and a line per run in results/finetune/predict_log.csv
@@ -26,15 +27,15 @@ SETS = {
     "test_abbrev": Path("data/splits/test_abbrev.csv"),
     "own": Path("data/own/own_sentences.csv"),
 }
-SYSTEMS = {"mt5_ft": "mt5", "qwen_ft": "qwen", "qwen_zeroshot": "qwen"}
+SYSTEMS = {"mt5_ft": "mt5", "qwen_ft": "qwen", "qwen_zeroshot": "qwen", "mt5_ft_abbr": "mt5", "qwen_ft_abbr": "qwen"}
 FT_LOG = Path("results/finetune/finetune_log.csv")
 OUT = Path("results/outputs")
 LOG = Path("results/finetune/predict_log.csv")
 
 
-def best_checkpoint(kind, ckpt_root):
+def best_checkpoint(kind, ckpt_root, abbr):
     log = pd.read_csv(FT_LOG)
-    log = log[log["model"] == MODELS[kind]]
+    log = log[(log["model"] == MODELS[kind]) & (log["run"].str.endswith("_abbr") == abbr)]
     if log.empty:
         raise SystemExit(f"No {kind} runs in {FT_LOG}. Run finetune.py first.")
     best = log.loc[log["val_bleu"].idxmax()]
@@ -59,7 +60,7 @@ def main():
         ckpt = MODELS["qwen"]
         tok, model = load_tokenizer("qwen"), load_base_model("qwen", device)
     else:
-        ckpt = best_checkpoint(kind, args.ckpt_root)
+        ckpt = best_checkpoint(kind, args.ckpt_root, args.system.endswith("_abbr"))
         tok, model = load_tokenizer(kind, ckpt), load_finetuned(kind, ckpt, device)
     bs = args.batch_size or (64 if kind == "mt5" else 32)
 
