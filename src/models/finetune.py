@@ -30,7 +30,8 @@ from src.models.ft_common import (MAX_SOURCE_TOKENS, MODELS, MT5_PREFIX, QWEN_EN
 VAL = Path("data/splits/val.csv")
 LOG = Path("results/finetune/finetune_log.csv")
 EPOCHS = {"mt5": 8, "qwen": 3}
-BATCH = {"mt5": 16, "qwen": 8}
+BATCH = {"mt5": 16, "qwen": 4}
+ACCUM = {"mt5": 1, "qwen": 2}  # qwen: 4 x 2 = effective batch of 8
 # LoRA settings from the W10D3 instructor notebook
 LORA = dict(r=16, lora_alpha=32, lora_dropout=0.05, target_modules=["q_proj", "k_proj", "v_proj", "o_proj"])
 
@@ -134,10 +135,11 @@ def main():
 
     targs = TrainingArguments(
         output_dir=str(Path("/tmp") / "trainer" / run), num_train_epochs=epochs, learning_rate=args.lr,
-        per_device_train_batch_size=bs, per_device_eval_batch_size=bs,
+        per_device_train_batch_size=bs, per_device_eval_batch_size=bs, gradient_accumulation_steps=ACCUM[kind],
         fp16=(kind == "qwen" and device.type == "cuda"),  # mT5 overflows in fp16, so it trains in fp32
+        gradient_checkpointing=(kind == "qwen"), gradient_checkpointing_kwargs={"use_reentrant": False},
         eval_strategy="epoch", save_strategy="no", logging_steps=50, report_to="none", seed=args.seed)
-    info = {"run": run, "model": MODELS[kind], "train_file": args.train_file, "lr": args.lr, "batch_size": bs,
+    info = {"run": run, "model": MODELS[kind], "train_file": args.train_file, "lr": args.lr, "batch_size": bs * ACCUM[kind],
             "max_epochs": epochs, "seed": args.seed, "lora": LORA if kind == "qwen" else None}
     trainer = Trainer(model=model, args=targs, train_dataset=train_tok, eval_dataset=val_tok,
                       data_collator=DataCollatorForSeq2Seq(tok, model=model, label_pad_token_id=-100),

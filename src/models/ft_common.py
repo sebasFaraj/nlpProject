@@ -30,12 +30,13 @@ def load_tokenizer(kind, path=None):
 
 
 def load_base_model(kind, device):
-    # fp32 weights; the Trainer's fp16=True handles mixed precision (as in W10D3)
+    # mT5 in fp32 (it overflows in fp16). Qwen's frozen weights in fp16 so it fits on a T4;
+    # the LoRA adapters peft adds on top stay in fp32.
     if kind == "mt5":
         from transformers import AutoModelForSeq2SeqLM
         return AutoModelForSeq2SeqLM.from_pretrained(MODELS["mt5"], dtype=torch.float32).to(device)
     from transformers import AutoModelForCausalLM
-    return AutoModelForCausalLM.from_pretrained(MODELS["qwen"], dtype=torch.float32).to(device)
+    return AutoModelForCausalLM.from_pretrained(MODELS["qwen"], dtype=torch.float16).to(device)
 
 
 def load_finetuned(kind, ckpt, device):
