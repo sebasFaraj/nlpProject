@@ -1,13 +1,13 @@
 """
-T10: run the Gemini baseline (zero-shot and few-shot) on the test set, plus copy-input.
+Gemini baseline (zero-shot and few-shot). On the test set it also writes the copy-input outputs.
 
 Usage:
-    python -m src.baseline.baseline --limit 10   # quick check on 10 test sentences (writes *_trial.csv)
-    python -m src.baseline.baseline              # full test set (safe to stop and rerun; it resumes)
+    python -m src.baseline.baseline --limit 10        # quick check on 10 sentences
+    python -m src.baseline.baseline                   # test set (resumes if stopped)
+    python -m src.baseline.baseline --set test_abbrev
+    python -m src.baseline.baseline --set own
 
-Reads:  data/splits/train.csv (for few-shot examples), data/splits/test.csv
-Writes: results/baseline/baseline_zeroshot.csv, results/baseline/baseline_fewshot.csv,
-        results/baseline/copy_input.csv, results/baseline/baseline_log.txt
+Writes: results/baseline/ for the test set, results/outputs/gemini_<prompt>__<set>.csv for the others
 """
 
 import argparse
@@ -19,8 +19,13 @@ import pandas as pd
 from src.common import GEMINI_MODEL, call_gemini, run_parallel
 
 TRAIN = Path("data/splits/train.csv")
-TEST = Path("data/splits/test.csv")
+SETS = {
+    "test": Path("data/splits/test.csv"),
+    "test_abbrev": Path("data/splits/test_abbrev.csv"),
+    "own": Path("data/own/own_sentences.csv"),
+}
 RESULTS = Path("results/baseline")
+OUTPUTS = Path("results/outputs")
 TEMPERATURE = 0.0
 N_SHOTS = 5
 
@@ -39,33 +44,41 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, help="only the first N test sentences (trial run)")
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--set", choices=SETS, default="test")
     args = ap.parse_args()
 
-    test = pd.read_csv(TEST)
+    test = pd.read_csv(SETS[args.set])
     suffix = ""
     if args.limit:
         test, suffix = test.head(args.limit), "_trial"
+    if "literary" not in test:
+        test["literary"] = ""
     rows = [dict(id=r.id, casual_input=r.casual_input, literary_reference=r.literary) for r in test.itertuples()]
 
-    # Copy-input: the "do nothing" reference point.
     RESULTS.mkdir(parents=True, exist_ok=True)
-    cp = pd.DataFrame(rows)
-    cp["output"] = cp["casual_input"]
-    cp.to_csv(RESULTS / f"copy_input{suffix}.csv", index=False)
+    OUTPUTS.mkdir(parents=True, exist_ok=True)
+    if args.set == "test":
+        # Copy-input: the "do nothing" reference point.
+        cp = pd.DataFrame(rows)
+        cp["output"] = cp["casual_input"]
+        cp.to_csv(RESULTS / f"copy_input{suffix}.csv", index=False)
 
     fs_prompt, fs_ids = few_shot_prompt()
     systems = {"zeroshot": INSTRUCTIONS, "fewshot": fs_prompt}
     for name, system in systems.items():
         print(f"\n== {name} ==")
+        path = (RESULTS / f"baseline_{name}{suffix}.csv" if args.set == "test"
+                else OUTPUTS / f"gemini_{name}__{args.set}{suffix}.csv")
         out = run_parallel(rows, lambda r, s=system: {"output": call_gemini(s, r["casual_input"], TEMPERATURE)},
-                           RESULTS / f"baseline_{name}{suffix}.csv", workers=args.workers)
+                           path, workers=args.workers)
         if args.limit:
             for r in out.head(3).itertuples():
                 print(f"\n  IN : {r.casual_input}\n  OUT: {r.output}\n  REF: {r.literary_reference}")
 
-    (RESULTS / f"baseline_log{suffix}.txt").write_text(
+    log_name = "baseline_log" if args.set == "test" else f"baseline_log_{args.set}"
+    (RESULTS / f"{log_name}{suffix}.txt").write_text(
         f"model: {GEMINI_MODEL}\ndate: {datetime.now().isoformat(timespec='minutes')}\n"
-        f"temperature: {TEMPERATURE}\ntest sentences: {len(rows)}\n"
+        f"temperature: {TEMPERATURE}\ninput set: {args.set} ({len(rows)} sentences)\n"
         f"few-shot example ids (from train, seed 42): {fs_ids}\n\n"
         f"ZERO-SHOT PROMPT (system instruction; the casual sentence is the user message):\n{INSTRUCTIONS}\n\n"
         f"FEW-SHOT PROMPT:\n{fs_prompt}\n", encoding="utf-8")
