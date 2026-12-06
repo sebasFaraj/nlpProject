@@ -1,6 +1,7 @@
 Test pairs: 320
 With at least one abbreviation (kept): 182
-Abbreviations per input: 1.95
+With an abbreviation unseen in training: 30
+Abbreviations per changed input: 1.95
 
 Counts:
   q: 186

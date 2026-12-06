@@ -1,0 +1,11 @@
+Training pairs: 2548
+Abbreviated copies added: 1087
+Total: 3635
+Abbreviations used: jaja, pa, q, x
+Abbreviations per changed input: 1.67
+
+Counts:
+  q: 1021
+  jaja: 334
+  x: 289
+  pa: 176
