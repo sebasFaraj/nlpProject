@@ -14,4 +14,3 @@ venv/
 
 #pdfs
 data/pdfs
-results/human_eval/key.csv
