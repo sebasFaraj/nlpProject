@@ -13,4 +13,5 @@ venv/
 .idea/
 
 #pdfs
-data/pdfsresults/human_eval/key.csv
+data/pdfs
+results/human_eval/key.csv

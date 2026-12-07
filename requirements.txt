@@ -14,6 +14,7 @@ sacrebleu           # BLEU
 bert-score          # BERTScore (installs PyTorch)
 transformers>=4.51,<5      # bert-score 0.3.13 crashes on empty outputs with transformers 5.x
 matplotlib          # error-category chart (T12)
+openpyxl            # human rating sheet (make_rating_sheet.py)
 
 # ROUGE-L is computed in src/evaluation/evaluate.py itself (rouge-score mangles accents and fails to build on new Python)
 
