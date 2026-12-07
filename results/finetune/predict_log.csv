@@ -1,0 +1,13 @@
+time,system,set,n,checkpoint
+2026-12-07T01:42,mt5_ft,test,320,/content/drive/MyDrive/nlp_ckpt/mt5_lr0.0003
+2026-12-07T01:42,mt5_ft,test_abbrev,182,/content/drive/MyDrive/nlp_ckpt/mt5_lr0.0003
+2026-12-07T01:42,mt5_ft,own,31,/content/drive/MyDrive/nlp_ckpt/mt5_lr0.0003
+2026-12-07T01:44,qwen_ft,test,320,/content/drive/MyDrive/nlp_ckpt/qwen_lr0.0005
+2026-12-07T01:44,qwen_ft,test_abbrev,182,/content/drive/MyDrive/nlp_ckpt/qwen_lr0.0005
+2026-12-07T01:44,qwen_ft,own,31,/content/drive/MyDrive/nlp_ckpt/qwen_lr0.0005
+2026-12-07T01:46,qwen_zeroshot,test,320,Qwen/Qwen3-1.7B
+2026-12-07T01:46,qwen_zeroshot,test_abbrev,182,Qwen/Qwen3-1.7B
+2026-12-07T01:46,qwen_zeroshot,own,31,Qwen/Qwen3-1.7B
+2026-12-07T02:20,qwen_ft_abbr,test,320,/content/drive/MyDrive/nlp_ckpt/qwen_lr0.0005_abbr
+2026-12-07T02:20,qwen_ft_abbr,test_abbrev,182,/content/drive/MyDrive/nlp_ckpt/qwen_lr0.0005_abbr
+2026-12-07T02:20,qwen_ft_abbr,own,31,/content/drive/MyDrive/nlp_ckpt/qwen_lr0.0005_abbr

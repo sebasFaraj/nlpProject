@@ -1,0 +1,15 @@
+system,inputs,n,empty,avg_words,spain_forms,abbrev_left,BLEU,chrF,ROUGE-L
+copy,without errors,160,0,20.9,0,0.013,37.58,58.79,0.6131
+copy,with errors,160,0,21.3,0,0.006,30.16,55.41,0.5739
+gemini_zeroshot,without errors,160,0,23.6,0,0.0,23.42,51.34,0.5014
+gemini_zeroshot,with errors,160,1,23.7,0,0.0,22.92,51.6,0.5084
+gemini_fewshot,without errors,160,0,21.3,0,0.0,37.36,59.69,0.6092
+gemini_fewshot,with errors,160,1,21.5,0,0.0,33.36,57.99,0.5844
+qwen_zeroshot,without errors,160,0,21.0,0,0.0,34.02,57.17,0.5907
+qwen_zeroshot,with errors,160,0,21.3,0,0.0,30.29,55.27,0.5758
+mt5_ft,without errors,160,0,19.8,0,0.0,39.03,59.01,0.6244
+mt5_ft,with errors,160,0,20.2,0,0.0,32.76,55.59,0.586
+qwen_ft,without errors,160,0,20.2,0,0.0,38.77,59.33,0.6275
+qwen_ft,with errors,160,0,20.6,0,0.0,35.93,57.54,0.6052
+qwen_ft_abbr,without errors,160,0,20.3,0,0.0,38.93,59.64,0.6289
+qwen_ft_abbr,with errors,160,0,20.5,0,0.0,34.7,56.64,0.5961
