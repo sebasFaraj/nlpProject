@@ -9,8 +9,10 @@ Usage (after everyone has rated; download the filled-in sheet from Drive first):
     python -m src.evaluation.human_analysis
     python -m src.evaluation.human_analysis --file path/to/ratings.xlsx
 
-Writes to results/human_eval/: human_scores.csv, human_categories.csv, metric_correlation.csv,
-                              agreement.txt
+Writes to results/human_eval/: human_scores.csv (raw and per-rater z-normalized means),
+                              human_scores_by_rater.csv, human_categories.csv,
+                              metric_correlation.csv, agreement.txt (starts with whether each
+                              rater reaches the same system ranking)
 """
 
 import argparse
@@ -74,6 +76,8 @@ def fleiss_kappa(df):
 
 def majority(labels):
     top = labels.value_counts()
+    if top.empty:
+        return None
     return top.index[0] if len(top) == 1 or top.iloc[0] > top.iloc[1] else "no_majority"
 
 
@@ -82,15 +86,37 @@ def main():
     ap.add_argument("--file", default=str(OUT / "ratings.xlsx"))
     args = ap.parse_args()
     ratings = load_ratings(args.file)
+    # z-normalize each rater's scores (over the items they rated) so differences in how harshly
+    # each person uses the 1-10 scale don't count as disagreement
+    item_scores = ratings.drop_duplicates(["item", "rater"]).copy()
+    item_scores["z"] = item_scores.groupby("rater")["score"].transform(lambda s: (s - s.mean()) / s.std())
+    ratings = ratings.merge(item_scores[["item", "rater", "z"]], on=["item", "rater"])
     per_output = ratings.groupby(["set", "id", "system"]).agg(
-        score=("score", "mean"), category=("category", majority)).reset_index()
+        score=("score", "mean"), z=("z", "mean"), category=("category", majority)).reset_index()
 
     scores = []
     for (system, name), g in [((s, "all"), g) for s, g in per_output.groupby("system")] + \
                              [((s, n), g) for (s, n), g in per_output.groupby(["system", "set"])]:
         scores.append({"system": system, "set": name, "outputs": len(g), "mean_score": round(g["score"].mean(), 2),
-                       "sd": round(g["score"].std(), 2), "good_share": round((g["category"] == "good").mean(), 3)})
+                       "sd": round(g["score"].std(), 2), "mean_z": round(g["z"].mean(), 3),
+                       "good_share": round((g["category"] == "good").mean(), 3)})
     scores = pd.DataFrame(scores).sort_values(["set", "mean_score"], ascending=[True, False])
+
+    # does each rater, on their own, reach the same system ranking as the pooled scores?
+    by_rater = ratings.groupby(["rater", "system"])["score"].mean().unstack().round(2)
+    pooled = scores[scores["set"] == "all"].set_index("system")["mean_score"]
+    order = list(pooled.sort_values(ascending=False).index)
+    by_rater = by_rater[order]
+    system_pairs = list(combinations(order, 2))  # (better, worse) by pooled score
+    conclusion = ["Pooled ranking: " + " > ".join(order), "Each rater's own ranking:"]
+    for rater, row in by_rater.iterrows():
+        agree = sum(row[a] > row[b] for a, b in system_pairs)
+        conclusion.append(f"  {rater}: {' > '.join(row.sort_values(ascending=False).index)} "
+                          f"({agree}/{len(system_pairs)} system pairs in the pooled order)")
+    for a, b in system_pairs:
+        n = int((by_rater[a] > by_rater[b]).sum())
+        if n == len(by_rater):
+            conclusion.append(f"  all {n} raters: {a} > {b}")
 
     cats = (per_output.groupby(["system", "category"]).size().unstack(fill_value=0)
             .reindex(columns=CATEGORIES + ["no_majority"], fill_value=0))
@@ -99,26 +125,35 @@ def main():
     metrics = pd.read_csv(PER_SENTENCE)
     joined = test.merge(metrics[metrics["set"] == "test"], on=["id", "system"])
     corr = pd.DataFrame([{"metric": m, "spearman_vs_human": round(joined[m].corr(joined["score"], method="spearman"), 3),
+                          "spearman_vs_human_z": round(joined[m].corr(joined["z"], method="spearman"), 3),
                           "n_outputs": joined[m].notna().sum()} for m in METRICS if joined[m].notna().any()])
 
-    item_scores = ratings.drop_duplicates(["item", "rater"])
     alpha = krippendorff_interval(item_scores)
+    alpha_z = krippendorff_interval(item_scores.assign(score=item_scores["z"]))
     kappa = fleiss_kappa(item_scores)
     wide = item_scores.pivot(index="item", columns="rater", values="score")
     pairs = [f"  {a} vs {b}: {wide[a].corr(wide[b], method='spearman'):.3f}" for a, b in combinations(wide.columns, 2)]
-    agreement = [f"Raters: {', '.join(wide.columns)}", f"Items: {len(wide)}",
-                 f"Krippendorff's alpha (scores, interval): {alpha:.3f}",
-                 f"Fleiss' kappa (categories): {kappa:.3f}", "Spearman between raters (scores):"] + pairs
+    scale = [f"  {r}: mean {s.mean():.2f}, sd {s.std():.2f}" for r, s in item_scores.groupby("rater")["score"]]
+    agreement = (["== Agreement on the conclusion =="] + conclusion +
+                 ["", "== Item-level agreement (independent ratings, no adjudication) ==",
+                  f"Raters: {', '.join(wide.columns)}", f"Items: {len(wide)}",
+                  f"Krippendorff's alpha (scores, interval, raw): {alpha:.3f}",
+                  f"Krippendorff's alpha (scores, interval, z-normalized per rater): {alpha_z:.3f}",
+                  f"Fleiss' kappa (categories): {kappa:.3f}", "Spearman between raters (scores):"] + pairs +
+                 ["How each rater used the 1-10 scale:"] + scale)
 
     OUT.mkdir(parents=True, exist_ok=True)
     scores.to_csv(OUT / "human_scores.csv", index=False)
+    by_rater.to_csv(OUT / "human_scores_by_rater.csv")
     cats.to_csv(OUT / "human_categories.csv")
     corr.to_csv(OUT / "metric_correlation.csv", index=False)
     (OUT / "agreement.txt").write_text("\n".join(agreement) + "\n")
 
-    print("== Human scores ==\n" + scores.to_string(index=False))
+    print("\n".join(agreement[:len(conclusion) + 1]))
+    print("\n== Mean score per rater ==\n" + by_rater.to_string())
+    print("\n== Human scores ==\n" + scores.to_string(index=False))
     print("\n== Main error category per output (majority of raters) ==\n" + cats.to_string())
-    print("\n== Agreement ==\n" + "\n".join(agreement))
+    print("\n" + "\n".join(agreement[len(conclusion) + 2:]))
     print("\n== Metric vs human score (test outputs) ==\n" + corr.to_string(index=False))
 
 

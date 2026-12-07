@@ -1,0 +1,29 @@
+== Agreement on the conclusion ==
+Pooled ranking: gemini_fewshot > gemini_zeroshot > qwen_ft > mt5_ft > copy
+Each rater's own ranking:
+  Martin: gemini_zeroshot > gemini_fewshot > qwen_ft > mt5_ft > copy (9/10 system pairs in the pooled order)
+  Sebastian: gemini_fewshot > gemini_zeroshot > qwen_ft > copy > mt5_ft (9/10 system pairs in the pooled order)
+  Vera: gemini_fewshot > gemini_zeroshot > qwen_ft > mt5_ft > copy (10/10 system pairs in the pooled order)
+  all 3 raters: gemini_fewshot > qwen_ft
+  all 3 raters: gemini_fewshot > mt5_ft
+  all 3 raters: gemini_fewshot > copy
+  all 3 raters: gemini_zeroshot > qwen_ft
+  all 3 raters: gemini_zeroshot > mt5_ft
+  all 3 raters: gemini_zeroshot > copy
+  all 3 raters: qwen_ft > mt5_ft
+  all 3 raters: qwen_ft > copy
+
+== Item-level agreement (independent ratings, no adjudication) ==
+Raters: Martin, Sebastian, Vera
+Items: 196
+Krippendorff's alpha (scores, interval, raw): 0.374
+Krippendorff's alpha (scores, interval, z-normalized per rater): 0.424
+Fleiss' kappa (categories): 0.383
+Spearman between raters (scores):
+  Martin vs Sebastian: 0.403
+  Martin vs Vera: 0.314
+  Sebastian vs Vera: 0.492
+How each rater used the 1-10 scale:
+  Martin: mean 6.49, sd 2.08
+  Sebastian: mean 6.92, sd 2.10
+  Vera: mean 5.73, sd 2.69

@@ -1,0 +1,16 @@
+system,set,outputs,mean_score,sd,mean_z,good_share
+gemini_fewshot,all,40,7.62,1.04,0.534,0.85
+gemini_zeroshot,all,40,7.53,1.17,0.494,0.65
+qwen_ft,all,40,6.74,1.41,0.168,0.675
+mt5_ft,all,40,5.42,1.77,-0.42,0.35
+copy,all,40,4.58,1.22,-0.789,0.075
+gemini_zeroshot,own,10,7.7,1.09,0.579,0.6
+gemini_fewshot,own,10,7.33,1.31,0.405,0.7
+qwen_ft,own,10,6.33,1.84,-0.009,0.6
+mt5_ft,own,10,4.63,1.87,-0.768,0.2
+copy,own,10,3.73,0.93,-1.157,0.0
+gemini_fewshot,test,30,7.72,0.95,0.577,0.9
+gemini_zeroshot,test,30,7.48,1.21,0.466,0.667
+qwen_ft,test,30,6.88,1.25,0.227,0.7
+mt5_ft,test,30,5.69,1.68,-0.304,0.4
+copy,test,30,4.86,1.19,-0.666,0.1

@@ -1,0 +1,6 @@
+system,good,over_embellishment,register_collapse,regional_flattening,meaning_drift,missed_error,no_majority
+copy,3,0,13,0,0,24,0
+gemini_fewshot,34,3,0,0,1,0,2
+gemini_zeroshot,26,8,0,0,3,1,2
+mt5_ft,14,0,7,0,10,7,2
+qwen_ft,27,1,4,0,5,0,3
