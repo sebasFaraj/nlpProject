@@ -14,8 +14,11 @@ Writes: <ckpt-root>/<model>_lr<lr>/ (best epoch) and results/finetune/finetune_l
 
 import argparse
 import json
+import os
 from datetime import datetime
 from pathlib import Path
+
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")  # less fragmentation on a T4
 
 import pandas as pd
 import sacrebleu
@@ -30,8 +33,8 @@ from src.models.ft_common import (MAX_SOURCE_TOKENS, MODELS, MT5_PREFIX, QWEN_EN
 VAL = Path("data/splits/val.csv")
 LOG = Path("results/finetune/finetune_log.csv")
 EPOCHS = {"mt5": 8, "qwen": 3}
-BATCH = {"mt5": 16, "qwen": 4}
-ACCUM = {"mt5": 1, "qwen": 2}  # qwen: 4 x 2 = effective batch of 8
+BATCH = {"mt5": 4, "qwen": 4}
+ACCUM = {"mt5": 4, "qwen": 2}  # effective batch: mt5 4 x 4 = 16, qwen 4 x 2 = 8
 # LoRA settings from the W10D3 instructor notebook
 LORA = dict(r=16, lora_alpha=32, lora_dropout=0.05, target_modules=["q_proj", "k_proj", "v_proj", "o_proj"])
 
@@ -137,7 +140,7 @@ def main():
         output_dir=str(Path("/tmp") / "trainer" / run), num_train_epochs=epochs, learning_rate=args.lr,
         per_device_train_batch_size=bs, per_device_eval_batch_size=bs, gradient_accumulation_steps=ACCUM[kind],
         fp16=(kind == "qwen" and device.type == "cuda"),  # mT5 overflows in fp16, so it trains in fp32
-        gradient_checkpointing=(kind == "qwen"), gradient_checkpointing_kwargs={"use_reentrant": False},
+        gradient_checkpointing=True, gradient_checkpointing_kwargs={"use_reentrant": False},
         eval_strategy="epoch", save_strategy="no", logging_steps=50, report_to="none", seed=args.seed)
     info = {"run": run, "model": MODELS[kind], "train_file": args.train_file, "lr": args.lr, "batch_size": bs * ACCUM[kind],
             "max_epochs": epochs, "seed": args.seed, "lora": LORA if kind == "qwen" else None}
