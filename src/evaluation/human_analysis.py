@@ -29,7 +29,7 @@ METRICS = ["BLEU", "chrF", "ROUGE-L", "BERTScore"]
 
 
 def load_ratings(path):
-    key = pd.read_csv(OUT / "key.csv")
+    key = pd.read_csv(OUT / "key.csv").dropna(subset=["systems"])
     frames = []
     for name, df in pd.read_excel(path, sheet_name=None).items():
         if name == "Instructions":
