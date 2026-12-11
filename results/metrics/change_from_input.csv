@@ -1,0 +1,25 @@
+set,inputs,system,n,similarity,unchanged,surface_only,rewritten
+test,all,reference,320,60.2,0.0,0.0,74.4
+test,with errors,reference,160,59.2,0.0,0.0,77.5
+test,without errors,reference,160,61.3,0.0,0.0,71.2
+test,all,copy,320,100.0,100.0,0.0,0.0
+test,with errors,copy,160,100.0,100.0,0.0,0.0
+test,without errors,copy,160,100.0,100.0,0.0,0.0
+test,all,gemini_zeroshot,320,52.4,0.0,0.0,83.4
+test,with errors,gemini_zeroshot,160,54.0,0.0,0.0,82.5
+test,without errors,gemini_zeroshot,160,50.7,0.0,0.0,84.4
+test,all,gemini_fewshot,320,64.2,0.0,0.6,61.3
+test,with errors,gemini_fewshot,160,66.4,0.0,0.6,57.5
+test,without errors,gemini_fewshot,160,62.1,0.0,0.6,65.0
+test,all,qwen_zeroshot,320,88.3,12.8,18.1,9.4
+test,with errors,qwen_zeroshot,160,89.4,2.5,31.2,8.1
+test,without errors,qwen_zeroshot,160,87.2,23.1,5.0,10.6
+test,all,mt5_ft,320,86.6,5.3,5.3,7.2
+test,with errors,mt5_ft,160,86.2,0.6,10.0,8.8
+test,without errors,mt5_ft,160,86.9,10.0,0.6,5.6
+test,all,qwen_ft,320,85.1,4.4,3.4,10.6
+test,with errors,qwen_ft,160,84.6,0.0,6.2,11.2
+test,without errors,qwen_ft,160,85.7,8.8,0.6,10.0
+test,all,qwen_ft_abbr,320,82.5,3.4,2.8,12.8
+test,with errors,qwen_ft_abbr,160,82.2,0.0,5.6,11.9
+test,without errors,qwen_ft_abbr,160,82.9,6.9,0.0,13.8
