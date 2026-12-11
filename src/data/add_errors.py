@@ -1,14 +1,13 @@
 """
-T5 step 6: add controlled typing errors to the casual sentences.
+Add controlled typing errors to the casual sentences.
 
-With 50% probability per sentence, apply 1-2 of these at random (seed 42):
-  - remove accents from 1-3 words (é -> e; ñ stays)
-  - make the first letter lowercase
-  - drop the opening ¿ or ¡
-  - drop the final period
+With probability 0.5 per sentence, apply 1-2 of these at random (seed 42): remove accents from
+1-3 words (ñ stays), lowercase the first letter, drop the opening ¿/¡, drop the final period.
 
-Usage (normally called automatically by generate.py):
-    python -m src.data.add_errors           # data/synthetic/intermediate/pairs_raw.csv -> data/synthetic/pairs.csv
+Usage (generate.py also runs it at the end):
+    python -m src.data.add_errors
+
+Reads data/synthetic/intermediate/pairs_raw.csv, writes data/synthetic/pairs.csv.
 """
 
 import random

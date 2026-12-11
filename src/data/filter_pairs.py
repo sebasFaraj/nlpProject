@@ -1,15 +1,12 @@
 """
-T7: drop bad pairs automatically, log why, and pull 100 pairs for the manual check.
+Drop bad pairs with simple rules, log how many each rule removed, and sample 100 kept pairs for a
+manual check.
 
 Usage:
     python -m src.data.filter_pairs
 
-Reads:  data/synthetic/pairs.csv
-Writes: data/synthetic/pairs_filtered.csv
-        results/data/filter_stats.txt
-        results/data/manual_review_sample.csv   <- open in Google Sheets, split ~33 rows each,
-                                                   fill in "decision" (keep/reject) and "reason"
-                                                   (meaning changed / not casual / unnatural / other)
+Reads data/synthetic/pairs.csv. Writes data/synthetic/pairs_filtered.csv,
+results/data/filter_stats.txt and results/data/manual_review_sample.csv.
 """
 
 import re

@@ -1,22 +1,11 @@
 """
-T3: convert each book PDF to a plain-text file.
+Convert each book PDF to plain text, removing page numbers and running headers/footers.
+Front matter (title page, prologue, contents) is not removed; we deleted it by hand afterwards.
 
-Usage (from the repo root):
+Usage:
     python -m src.data.pdf_to_text
 
-Reads:   data/pdfs/<author>_<work>.pdf
-Writes:  data/raw/<author>_<work>.txt
-
-What it does to each PDF:
-  1. Pulls the text out page by page, in reading order.
-  2. Removes running headers/footers: short lines (like the book title or
-     author name) that repeat on many pages, plus lines that are just a page
-     number.
-  3. Joins the pages back together and saves the result as UTF-8.
-
-It does NOT remove front matter (title page, prologue, table of contents).
-Do that by hand afterward, as described in T3. Line-wrapping and hyphenation
-get fixed later in T4.
+Reads data/pdfs/<author>_<work>.pdf. Writes data/raw/<author>_<work>.txt.
 """
 
 import re
@@ -25,7 +14,7 @@ import unicodedata
 from collections import Counter
 from pathlib import Path
 
-import pymupdf  # pip install pymupdf
+import pymupdf
 
 PDF_DIR = Path("data/pdfs")
 OUT_DIR = Path("data/raw")
@@ -52,7 +41,6 @@ def find_running_headers(pages):
     """Return the set of short lines that repeat across many pages."""
     counts = Counter()
     for text in pages:
-        # Count each distinct line once per page.
         keys = {header_key(l) for l in text.splitlines() if 0 < len(l.strip()) <= MAX_HEADER_LEN}
         counts.update(keys)
     min_pages = max(3, int(len(pages) * REPEAT_THRESHOLD))
@@ -76,8 +64,8 @@ def convert(pdf_path, out_path):
     headers = find_running_headers(pages)
     cleaned = [clean_page(p, headers) for p in pages]
 
-    # Pages join with a single newline: a sentence that runs across a page
-    # break stays one paragraph (T4 turns single newlines into spaces).
+    # Join pages with a single newline so a sentence that runs across a page break stays one
+    # paragraph (extract_sentences.py turns single newlines into spaces).
     text = "\n".join(p for p in cleaned if p)
     text = unicodedata.normalize("NFC", text)
     text = re.sub(r"\n{3,}", "\n\n", text)  # collapse big gaps

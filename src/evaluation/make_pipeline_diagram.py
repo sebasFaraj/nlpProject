@@ -9,9 +9,8 @@ Usage:
 
 Writes results/figures/pipeline.png (300 dpi) and pipeline.svg.
 
-To change the look, edit the settings in the "EDIT HERE" part below:
-the text in each box, the colors, the box size and the font sizes.
-Box positions are in a 100 x 40 grid (only y 4–36 is shown) (x from left to right, y from bottom to top).
+The box text, colors and sizes are set at the top of the file. Box positions are in a 100 x 40
+grid (x left to right, y bottom to top; only y 4-36 is shown).
 
 Note: AI (Claude) was used to assist in making this diagram.
 """
@@ -25,8 +24,6 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
 OUT = Path("results/figures")
-
-# ---------------------------------------------------------------- EDIT HERE
 
 # same colors as the other poster figures
 BLUE = "#257de0"     # our models
@@ -98,8 +95,6 @@ ARROWS = [
 
 # optional small note under an arrow, e.g. {("split", "ours"): "train + val"}
 ARROW_LABELS = {}
-
-# ---------------------------------------------------------------- END OF SETTINGS
 
 
 def draw_box(ax, step):

@@ -1,17 +1,15 @@
 """
-T11: BLEU, ROUGE-L, BERTScore, output length and a Spain-forms check for each system.
+BLEU, ROUGE-L, BERTScore, output length and Spain-only forms for the three baseline systems
+(copy-input, Gemini zero-shot, Gemini few-shot) on the test set. Also defines rouge_l, which
+evaluate_all.py and finetune.py import.
 
 Usage:
-    python -m src.evaluation.evaluate                 # all metrics
-    python -m src.evaluation.evaluate --no-bertscore  # skip BERTScore if PyTorch won't install / is too slow
+    python -m src.evaluation.evaluate [--no-bertscore]
 
-Reads:  results/baseline/copy_input.csv, results/baseline/baseline_zeroshot.csv, results/baseline/baseline_fewshot.csv
-Writes: results/metrics/metrics.csv, results/metrics/spain_forms_hits.csv (check each hit by eye)
+Reads results/baseline/*.csv. Writes results/metrics/metrics.csv and spain_forms_hits.csv.
 
-ROUGE-L note: we compute it ourselves (longest common subsequence F1, same formula as the
-rouge-score package) on lowercased whitespace tokens with punctuation stripped. The rouge-score
-package's default tokenizer deletes letters outside a-z, which breaks Spanish (á, ñ), and the
-package no longer builds on recent Python versions anyway.
+ROUGE-L is computed here (LCS F1, same formula as the rouge-score package) on lowercased tokens
+with punctuation stripped, because rouge-score's tokenizer deletes letters outside a-z (á, ñ).
 """
 
 import argparse

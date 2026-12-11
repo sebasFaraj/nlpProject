@@ -28,7 +28,6 @@ def with_retries(fn, tries=4, wait=3):
             time.sleep(wait * 2 ** attempt)
 
 
-# ---------- OpenAI (data generation) ----------
 _openai = None
 
 def call_openai(instructions, text):
@@ -47,13 +46,12 @@ def call_openai(instructions, text):
     return with_retries(go)
 
 
-# ---------- Gemini (baseline) ----------
 _gemini = None
 _gemini_lock = threading.Lock()
 _gemini_no_thinking = True
 
 def call_gemini(system, text, temperature=0.0):
-    global _gemini, _gemini_no_thinking
+    global _gemini
     from google.genai import types
     if _gemini is None:
         # Lock so parallel workers share one client; extra clients get closed mid-request.
@@ -81,7 +79,6 @@ def call_gemini(system, text, temperature=0.0):
     return with_retries(go)
 
 
-# ---------- parallel loop with checkpointing ----------
 def run_parallel(rows, work_fn, out_path, workers=8, save_every=100):
     """
     rows: list of dicts, each with an "id". work_fn(row) -> dict of new columns.

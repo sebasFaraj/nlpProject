@@ -1,11 +1,11 @@
 """
-T8: shuffle with seed 42 and split 80/10/10 into train/val/test.
+Shuffle the filtered pairs (seed 42) and split them 80/10/10 into train/val/test.
 
 Usage:
     python -m src.data.make_splits
 
-Reads:  data/synthetic/pairs_filtered.csv
-Writes: data/splits/{train,val,test}.csv, results/data/split_stats.txt
+Reads data/synthetic/pairs_filtered.csv. Writes data/splits/{train,val,test}.csv and
+results/data/split_stats.txt.
 """
 
 from pathlib import Path

@@ -1,14 +1,14 @@
 """
-T6: turn every literary sentence into a casual one with GPT-5-mini, then add errors.
+Rewrite every literary sentence as casual Spanish with GPT-5-mini, then run add_errors.py.
+Resumes where it stopped if interrupted.
 
-Usage (from the repo root):
-    python -m src.data.generate --limit 50   # trial run: check cost on the OpenAI usage page
-    python -m src.data.generate              # full run (safe to stop and rerun; it resumes)
+Usage:
+    python -m src.data.generate --limit 50   # trial run
+    python -m src.data.generate
 
-Reads:  data/clean/literary_sentences.csv, src/data/prompts/generation_prompt.txt
-Writes: data/synthetic/intermediate/pairs_raw.csv   (checkpointed every 100 sentences)
-        data/synthetic/pairs.csv       (after add_errors.py runs)
-        results/data/generation_log.txt
+Reads data/clean/literary_sentences.csv and src/data/prompts/generation_prompt.txt.
+Writes data/synthetic/intermediate/pairs_raw.csv, data/synthetic/pairs.csv and
+results/data/generation_log.txt.
 """
 
 import argparse

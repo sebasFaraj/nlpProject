@@ -1,7 +1,7 @@
 """
 Build the blind human-evaluation sheet.
 
-Items: the 30 test sentences from the PM2 error analysis plus 10 of our own sentences, each
+Items: the 30 test sentences from error_analysis.py plus 10 of our own sentences, each
 rewritten by every system. Items are shuffled and system names are hidden. When two systems give
 exactly the same output for a sentence, it is shown once and the rating counts for both.
 
@@ -64,8 +64,8 @@ INSTRUCTIONS = [
 
 def pick_sentences():
     test = pd.read_csv(SETS["test"])
-    pm2 = pd.read_csv("results/error_analysis/error_analysis.csv")["id"]
-    test = test[test["id"].isin(pm2)]
+    analyzed = pd.read_csv("results/error_analysis/error_analysis.csv")["id"]
+    test = test[test["id"].isin(analyzed)]
     own = pd.read_csv(SETS["own"]).sample(n=N_OWN, random_state=SEED)
     return [("test", test), ("own", own)]
 

@@ -1,20 +1,13 @@
 """
-T4: clean ONE book and add a sample of its good sentences to the dataset.
+Clean one book, split it into sentences, filter them and add a random sample to the dataset.
+Rerunning a book replaces its rows.
 
-Usage (from the repo root, once per book):
+Usage (once per book):
     python -m src.data.extract_sentences data/raw/borges_ficciones.txt \
-        --author "Jorge Luis Borges" --country Argentina --work "Ficciones"
+        --author "Jorge Luis Borges" --country Argentina --work "Ficciones" [--max 600]
 
-Optional:
-    --max 600     how many sentences to sample from this book (default 600)
-
-Writes:
-    data/clean/literary_sentences.csv   all books' sampled sentences (this book's rows are added or replaced)
-    data/clean/filter_counts.json       how many sentences each filter removed, per book
-    results/data/data_stats.txt         summary stats for the whole dataset (rebuilt every run)
-
-Running the same book twice replaces its rows instead of duplicating them,
-so it is safe to tweak a filter and rerun.
+Writes data/clean/literary_sentences.csv, data/clean/filter_counts.json and
+results/data/data_stats.txt.
 """
 
 import argparse
@@ -40,8 +33,6 @@ DIALOGUE = re.compile(r"[—–]|^[«\"“'‘]")    # dialogue dashes, or openi
 JUNK_CHARS = re.compile(r"[\d\[\]{}<>*_|#@/\\=+]")  # digits, footnote marks, PDF artifacts
 
 
-# Cleaning Raw Text
-
 def is_heading(line):
     """A short line that is mostly capitals ("CAPÍTULO I", "PRIMERA PARTE") is a heading."""
     letters = [c for c in line if c.isalpha()]
@@ -60,7 +51,7 @@ def clean_text(text):
 
 
 def chunk(paragraphs, size=50_000):
-    """spaCy has a length limit, so this cut very long paragraphs at sentence-like boundaries."""
+    """spaCy has a length limit, so cut very long paragraphs at sentence-like boundaries."""
     for p in paragraphs:
         if len(p) <= size:
             yield p
@@ -74,8 +65,6 @@ def chunk(paragraphs, size=50_000):
         if piece.strip():
             yield piece.strip()
 
-
-# Splitting into sentences and filtering
 
 def split_sentences(paragraphs):
     # Only the parser is needed for sentence boundaries; skip the rest for speed.
@@ -104,8 +93,6 @@ def reject_reason(s):
     return None
 
 
-# Saving results and statistics
-
 def write_stats(df, filter_counts):
     lines = ["LITERARY SENTENCE DATASET", "=" * 60,
              f"Total sentences: {len(df)}",
@@ -114,7 +101,6 @@ def write_stats(df, filter_counts):
              f"Words per sentence: mean {df['n_words'].mean():.1f}, "
              f"median {df['n_words'].median():.0f}, min {df['n_words'].min()}, max {df['n_words'].max()}",
              "", "PER WORK", "-" * 60]
-    
     for (author, work), g in df.groupby(["author", "work"]):
         fc = filter_counts.get(work, {})
         lines.append(f"{author} - {work}")
@@ -141,8 +127,7 @@ def main():
     args = ap.parse_args()
     work = args.work or args.file.stem
 
-    # Clean, split, filter
-    raw = list(split_sentences(clean_text(args.file.read_text(encoding="utf-8"))))
+    raw =list(split_sentences(clean_text(args.file.read_text(encoding="utf-8"))))
     counts = Counter()
     good = []
     for s in raw:
@@ -154,14 +139,13 @@ def main():
     counts["duplicate"] = len(good) - len(unique)
     del counts["kept_before_dedup"]
 
-    # Sample (a random spread across the whole book, reproducible with the seed)
     pool = pd.DataFrame({"sentence": unique})
     sample = pool.sample(n=min(args.max, len(pool)), random_state=SEED).sort_index()
     sample = sample.assign(author=args.author, country=args.country, work=work,
                            n_words=sample["sentence"].str.split().str.len())
     sample.insert(0, "id", [f"{args.file.stem}_{i:04d}" for i in range(len(sample))])
 
-    # 3. Add to the dataset, replacing any earlier rows for this work
+    # replace any earlier rows for this work
     CSV_PATH.parent.mkdir(parents=True, exist_ok=True)
     df = pd.read_csv(CSV_PATH) if CSV_PATH.exists() else pd.DataFrame()
     if not df.empty:
@@ -175,7 +159,6 @@ def main():
     FILTER_PATH.write_text(json.dumps(filter_counts, indent=2, ensure_ascii=False), encoding="utf-8")
     write_stats(df, filter_counts)
 
-    # Report
     print(f"{work}: {len(raw)} raw sentences -> {len(unique)} passed filters -> {len(sample)} sampled")
     print("  removed: " + ", ".join(f"{k} {v}" for k, v in counts.most_common() if v))
     if len(unique) < args.max:

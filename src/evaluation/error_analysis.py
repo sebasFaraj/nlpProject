@@ -1,16 +1,13 @@
 """
-T12: error analysis on 30 few-shot outputs.
+Manual error analysis of 30 Gemini few-shot outputs.
 
-Step 1  python -m src.evaluation.error_analysis sample
-        -> results/error_analysis/error_analysis.csv with 30 random few-shot outputs and an empty "category" column.
-        Open it (Google Sheets is fine), and give each row ONE category:
-            good | register_collapse | regional_flattening | meaning_drift | over_embellishment | missed_error
-        Mark your 3 strongest and 3 weakest examples with "strong" / "weak" in the "pick" column.
-        Save it back as CSV in the same place.
+Usage:
+    python -m src.evaluation.error_analysis sample   # writes error_analysis.csv to label by hand
+    python -m src.evaluation.error_analysis count    # counts the labels
 
-Step 2  python -m src.evaluation.error_analysis count
-        -> results/error_analysis/error_categories.csv, results/error_analysis/error_categories.png
-           (bar chart for slide 9), results/error_analysis/examples_for_slides.txt (the 6 picked examples, input/output/reference together)
+`sample` writes results/error_analysis/error_analysis.csv (overwrites the labels!). Each row gets
+one category in CATEGORIES, and "strong"/"weak" in the pick column for examples to show.
+`count` writes error_categories.csv, error_categories.png and examples_for_slides.txt.
 """
 
 import sys

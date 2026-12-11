@@ -60,7 +60,8 @@ def main():
     for i, (title, body) in enumerate(STEPS):
         box(ax, x, top, w, h_step, title, body)
         top -= h_step
-        arrow(ax, (mid, top), (mid, top - gap)) if i < len(STEPS) - 1 else None
+        if i < len(STEPS) - 1:
+            arrow(ax, (mid, top), (mid, top - gap))
         top -= gap
 
     bw = (w - 0.08) / 2
