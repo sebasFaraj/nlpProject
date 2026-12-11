@@ -1,25 +1,26 @@
 # API clients
 openai              # GPT-5-mini: synthetic data generation
-google-genai        # Gemini: baseline
-python-dotenv       # to load API keys
+google-genai        # Gemini baseline
+python-dotenv       # loads API keys from .env
 
 # Data processing
-pandas              
-spacy               # Spanish sentence splitting. also run: python -m spacy download es_core_news_sm
-tqdm                # progress bars for long loops
-pymupdf
+pandas
+spacy               # sentence splitting; also run: python -m spacy download es_core_news_sm
+tqdm
+pymupdf             # PDF to text
 
-# Evaluation (T11)
-sacrebleu           # BLEU
+# Evaluation
+sacrebleu           # BLEU and chrF
 bert-score          # BERTScore (installs PyTorch)
-transformers>=4.51,<5      # bert-score 0.3.13 crashes on empty outputs with transformers 5.x
-matplotlib          # error-category chart (T12)
-openpyxl            # human rating sheet (make_rating_sheet.py)
+transformers>=4.51,<5   # bert-score 0.3.13 crashes on empty outputs with transformers 5.x
+matplotlib          # figures
+openpyxl            # human rating sheet
 
-# ROUGE-L is computed in src/evaluation/evaluate.py itself (rouge-score mangles accents and fails to build on new Python)
+# ROUGE-L is computed in src/evaluation/evaluate.py (rouge-score strips accented letters)
 
-# Fine-tuning (Colab GPU)
+# Fine-tuning (GPU)
 torch
+accelerate          # required by the Hugging Face Trainer
 peft
 datasets
 sentencepiece

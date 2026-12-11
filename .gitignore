@@ -6,11 +6,16 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+.ipynb_checkpoints/
 
-# OS / editor junk
+# OS / editor
 .DS_Store
 .vscode/
 .idea/
 
-#pdfs
-data/pdfs
+# Copyrighted source texts (not redistributed)
+data/pdfs/
+data/raw/
+
+# Model checkpoints
+checkpoints/
