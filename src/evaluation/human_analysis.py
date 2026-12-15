@@ -51,6 +51,50 @@ def load_ratings(path):
     return ratings.explode("system").drop(columns="systems")
 
 
+def repeat_consistency(path):
+    """How consistent each rater is with themselves on the repeated items (second round).
+
+    Each repeat item shows an output that the rater already scored in the first round (repeat_of).
+    Returns text lines for agreement.txt; empty if key.csv has no repeats.
+    """
+    key = pd.read_csv(OUT / "key.csv")
+
+    if "repeat_of" not in key.columns:
+        return []
+
+    repeats = key.dropna(subset=["repeat_of"])[["item", "repeat_of"]]
+    repeats["repeat_of"] = repeats["repeat_of"].astype(int)
+
+    if repeats.empty:
+        return []
+
+    lines = [f"Self-consistency on the {len(repeats)} repeated items (same output rated twice, blind):"]
+
+    for name, df in pd.read_excel(path, sheet_name=None).items():
+        if name == "Instructions":
+            continue
+
+        for col in [c for c in df.columns if c.endswith(" category")]:
+            rater = col.removesuffix(" category")
+            sheet = df[["item", col, f"{rater} score"]]
+            sheet.columns = ["item", "category", "score"]
+
+            second = repeats.merge(sheet, on="item")
+            first = sheet.rename(columns={"item": "repeat_of", "category": "category_1", "score": "score_1"})
+            both = second.merge(first, on="repeat_of").dropna(subset=["score", "score_1"])
+
+            if both.empty:
+                lines.append(f"  {rater}: not rated yet")
+                continue
+
+            diff = (both["score"] - both["score_1"]).abs()
+            same_cat = (both["category"] == both["category_1"]).mean()
+            lines.append(f"  {rater}: n={len(both)}, mean |score difference| {diff.mean():.2f}, "
+                         f"within 1 point {(diff <= 1).mean():.0%}, same category {same_cat:.0%}")
+
+    return lines
+
+
 def krippendorff_interval(df):
     """Krippendorff's alpha for interval data. df: one row per (item, rater) with a score."""
     groups = [g.dropna().tolist() for _, g in df.groupby("item")["score"]]
@@ -140,7 +184,7 @@ def main():
                   f"Krippendorff's alpha (scores, interval, raw): {alpha:.3f}",
                   f"Krippendorff's alpha (scores, interval, z-normalized per rater): {alpha_z:.3f}",
                   f"Fleiss' kappa (categories): {kappa:.3f}", "Spearman between raters (scores):"] + pairs +
-                 ["How each rater used the 1-10 scale:"] + scale)
+                 ["How each rater used the 1-10 scale:"] + scale + [""] + repeat_consistency(args.file))
 
     OUT.mkdir(parents=True, exist_ok=True)
     scores.to_csv(OUT / "human_scores.csv", index=False)
