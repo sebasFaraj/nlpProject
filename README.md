@@ -215,14 +215,15 @@ raters):
 | Copy input | 33.92 | 57.09 | 0.594 | 0.866 | 4.58 |
 | Gemini zero-shot | 23.17 | 51.47 | 0.505 | 0.836 | 7.53 |
 | Gemini few-shot | 35.37 | 58.84 | 0.597 | 0.871 | 7.62 |
-| Qwen3 zero-shot | 32.16 | 56.22 | 0.583 | 0.870 | – |
+| Qwen3 zero-shot | 32.16 | 56.22 | 0.583 | 0.870 | 6.86 |
 | mT5 fine-tuned | 35.95 | 57.29 | 0.605 | 0.877 | 5.42 |
 | Qwen3 fine-tuned | 37.52 | 58.43 | 0.616 | 0.881 | 6.74 |
 | Qwen3 fine-tuned + abbrev. | 36.90 | 58.14 | 0.613 | 0.879 | – |
 
 Fine-tuned Qwen3 has the best automatic scores, but raters prefer both Gemini systems. All
-three raters rank Gemini above every fine-tuned model. At the sentence level, none of the
-metrics correlates with the human scores (|Spearman| < 0.05).
+three raters rank Gemini above every fine-tuned model, and prompted Qwen3 is rated about the same
+as fine-tuned Qwen3 (6.86 vs. 6.74). At the sentence level, none of the metrics correlates with
+the human scores (|Spearman| ≤ 0.06).
 
 ## Repository layout
 
